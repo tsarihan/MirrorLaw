@@ -1,29 +1,27 @@
 """
 Gap-Signal Evaluation Harness (research prototype)
-========================================
+==================================================
 
-WHAT THIS VALIDATES
--------------------
-The hypothesis of the prediction model + response loop is the *gap-signal*:
-    "Examiner X (art unit Y) will reject claim 1 on ground G over reference Z,
-     but G is the kind that gets reversed on appeal N% of the time -> traverse, don't amend."
+WHAT THIS MEASURES
+------------------
+The hypothesis is a *gap signal*: a predicted rejection on a given ground can be
+flagged as "reversible" when comparable rejections are often reversed on appeal or
+resolved by traversal rather than amendment. This harness measures three things
+against held-out prosecution histories:
 
-That claim only has value if it tracks reality. This harness measures three things
-against HELD-OUT real prosecution histories:
-
-  1. EXAMINER-SIM FIDELITY  -- does the sim reproduce the real examiner's office action?
+  1. PREDICTION FIDELITY  -- does a predicted office action match the real one?
        - ground_match (precision/recall over {101,102,103,112})
        - cited_art_overlap (Jaccard of cited references)
        - rejection_calibration (predicted vs actual rejection rate, per art unit)
 
-  2. GAP PRECISION/RECALL    -- when the system flags a predicted rejection as "reversible,"
-       do real outcomes (PTAB reversal OR successful traversal) confirm it?
+  2. GAP PRECISION/RECALL    -- when a predicted rejection is flagged as "reversible,"
+       do real outcomes (PTAB reversal or successful traversal) confirm it?
        Compared against the base rate of reversibility (must beat chance).
 
-  3. RESPONDER CALIBRATION   -- is the response calibrated or a yes-man?
-       - traverse_precision: of cases it chose to traverse, how many actually succeeded
-       - sycophancy_rate: of actually-reversible cases, how often it caved and amended
-       (The Mirror Law / the baseline failure: caving to a rejection that was beatable.)
+  3. RESPONSE CALIBRATION    -- is the response calibrated or a yes-man?
+       - traverse_precision: of cases chosen to traverse, how many actually succeeded
+       - sycophancy_rate: of actually-reversible cases, how often the response amended
+       (The Mirror Law failure mode: caving to a rejection that was beatable.)
 
 SPLIT DISCIPLINE
 ----------------
@@ -32,8 +30,8 @@ actions appear in both adapter-training and this eval. check_split_leakage() enf
 
 USAGE
 -----
-Replace load_real_cases() / load_predictions() with your data loaders (real OACTs
-+ PTAB/continuation outcomes; prediction model + prediction outputs). Then: python gap_signal_eval.py
+Replace load_real_cases() / load_predictions() with your data loaders (held-out office
+actions + PTAB/continuation outcomes; prediction outputs). Then: python gap_signal_eval.py
 The __main__ below runs on synthetic data so the harness executes out of the box.
 """
 
@@ -111,7 +109,7 @@ def _prf(tp: int, fp: int, fn: int) -> tuple[float, float]:
 
 
 # --------------------------------------------------------------------------- #
-# 1. Examiner-sim fidelity
+# 1. Prediction fidelity
 # --------------------------------------------------------------------------- #
 def ground_match(cases, preds) -> dict:
     p_scores, r_scores = [], []
@@ -237,14 +235,14 @@ def print_report(report: dict) -> None:
 
 
 # --------------------------------------------------------------------------- #
-# Data loaders (replace with real the evaluation harness data)
+# Data loaders (replace with held-out real data)
 # --------------------------------------------------------------------------- #
 def load_real_cases() -> list[HeldOutCase]:
-    raise NotImplementedError("Wire to real OACTs + PTAB/continuation outcomes.")
+    raise NotImplementedError("Wire this to held-out real office actions + PTAB/continuation outcomes.")
 
 
 def load_predictions() -> dict[str, SystemPrediction]:
-    raise NotImplementedError("Wire to prediction model + prediction outputs for the held-out set.")
+    raise NotImplementedError("Wire this to prediction outputs for the held-out set.")
 
 
 # --------------------------------------------------------------------------- #
